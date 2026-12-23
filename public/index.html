@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Kasir Warkop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
+
+    <!-- HALAMAN LOGIN / REGISTER -->
+    <div id="auth-page" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-lg w-full max-w-md">
+            <h1 class="text-2xl font-bold text-center text-amber-700 mb-2">☕ Kasir Warkop</h1>
+            <p id="auth-subtitle" class="text-center text-slate-500 text-sm mb-6">Silakan login untuk melanjutkan</p>
+
+            <form id="auth-form" class="space-y-4">
+                <div id="nama-group" class="hidden">
+                    <label class="block text-sm font-medium mb-1">Nama Lengkap</label>
+                    <input type="text" id="nama" class="w-full border rounded-lg p-2.5" placeholder="Contoh: Pahmi">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Username</label>
+                    <input type="text" id="username" required class="w-full border rounded-lg p-2.5" placeholder="Masukkan username">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Password</label>
+                    <input type="password" id="password" required class="w-full border rounded-lg p-2.5" placeholder="Masukkan password">
+                </div>
+                <div id="role-group" class="hidden">
+                    <label class="block text-sm font-medium mb-1">Role</label>
+                    <select id="role" class="w-full border rounded-lg p-2.5">
+                        <option value="admin">Admin</option>
+                        <option value="kasir">Kasir</option>
+                    </select>
+                </div>
+                <button type="submit" id="auth-btn" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-lg transition">
+                    Login
+                </button>
+            </form>
+
+            <p class="text-center text-sm mt-4 text-slate-600">
+                <span id="toggle-text">Belum punya akun?</span>
+                <button type="button" onclick="toggleAuthMode()" id="toggle-btn" class="text-amber-700 font-semibold hover:underline">Daftar di sini</button>
+            </p>
+        </div>
+    </div>
+
+    <!-- HALAMAN UTAMA DASHBOARD -->
+    <div id="app-page" class="hidden min-h-screen flex flex-col">
+        <!-- Navbar -->
+        <nav class="bg-amber-800 text-white px-6 py-4 flex flex-wrap justify-between items-center shadow">
+            <div class="flex items-center gap-6">
+                <span class="font-bold text-xl">☕ Warkop POS</span>
+                <div class="flex gap-2 text-sm">
+                    <button onclick="showTab('kasir')" class="tab-btn px-3 py-1.5 rounded bg-amber-900">Kasir</button>
+                    <button onclick="showTab('produk')" class="tab-btn px-3 py-1.5 rounded hover:bg-amber-700">Produk & Kategori</button>
+                    <button onclick="showTab('stok')" class="tab-btn px-3 py-1.5 rounded hover:bg-amber-700">Stok Masuk</button>
+                    <button onclick="showTab('riwayat')" class="tab-btn px-3 py-1.5 rounded hover:bg-amber-700">Riwayat Transaksi</button>
+                </div>
+            </div>
+            <div class="flex items-center gap-4 text-sm">
+                <span id="user-info" class="bg-amber-900 px-3 py-1 rounded-full"></span>
+                <button onclick="logout()" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded font-medium">Logout</button>
+            </div>
+        </nav>
+
+        <!-- TAB 1: KASIR -->
+        <main id="tab-kasir" class="tab-content flex-1 p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow">
+                <h2 class="font-bold text-lg mb-4">Daftar Menu / Produk</h2>
+                <div id="pos-product-list" class="grid grid-cols-2 md:grid-cols-3 gap-4"></div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow flex flex-col justify-between">
+                <div>
+                    <h2 class="font-bold text-lg mb-3">Keranjang Pesanan</h2>
+                    <div class="mb-3">
+                        <label class="text-xs text-slate-500">Pelanggan (Opsional)</label>
+                        <select id="pos-pelanggan" class="w-full border rounded-lg p-2 text-sm mt-1">
+                            <option value="">-- Pelanggan Umum --</option>
+                        </select>
+                    </div>
+                    <div id="cart-items" class="space-y-2 max-h-64 overflow-y-auto border-y py-3 my-3 text-sm">
+                        <p class="text-slate-400 text-center">Keranjang kosong</p>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="flex justify-between font-bold text-lg">
+                        <span>Total:</span>
+                        <span id="cart-total">Rp 0</span>
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-500">Metode Pembayaran</label>
+                        <select id="pos-metode" class="w-full border rounded-lg p-2 text-sm">
+                            <option value="Tunai">Tunai</option>
+                            <option value="QRIS">QRIS</option>
+                            <option value="Transfer">Transfer</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-500">Jumlah Bayar (Rp)</label>
+                        <input type="number" id="pos-bayar" class="w-full border rounded-lg p-2 text-sm" placeholder="0">
+                    </div>
+                    <button onclick="checkout()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg">
+                        Proses Pembayaran
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- TAB 2: PRODUK & KATEGORI -->
+        <main id="tab-produk" class="tab-content hidden flex-1 p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-5 rounded-xl shadow">
+                <h2 class="font-bold text-lg mb-3">Tambah Kategori</h2>
+                <form onsubmit="addKategori(event)" class="flex gap-2 mb-4">
+                    <input type="text" id="new-kategori" required placeholder="Nama kategori..." class="flex-1 border rounded-lg p-2 text-sm">
+                    <button class="bg-amber-600 text-white px-4 rounded-lg text-sm font-medium">Tambah</button>
+                </form>
+                <ul id="kategori-list" class="divide-y text-sm"></ul>
+            </div>
+
+            <div class="md:col-span-2 bg-white p-5 rounded-xl shadow">
+                <h2 class="font-bold text-lg mb-3">Tambah Produk Baru</h2>
+                <form onsubmit="addProduk(event)" class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+                    <select id="prod-kategori" required class="border rounded-lg p-2 text-sm"></select>
+                    <input type="text" id="prod-nama" required placeholder="Nama produk" class="border rounded-lg p-2 text-sm">
+                    <input type="number" id="prod-harga" required placeholder="Harga" class="border rounded-lg p-2 text-sm">
+                    <input type="number" id="prod-stok" required placeholder="Stok awal" class="border rounded-lg p-2 text-sm">
+                    <button class="col-span-2 md:col-span-4 bg-amber-600 text-white py-2 rounded-lg text-sm font-medium">Simpan Produk</button>
+                </form>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-100">
+                            <tr>
+                                <th class="p-2">Nama Produk</th>
+                                <th class="p-2">Kategori</th>
+                                <th class="p-2">Harga</th>
+                                <th class="p-2">Stok</th>
+                                <th class="p-2">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-product-table" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <!-- TAB 3: STOK MASUK -->
+        <main id="tab-stok" class="tab-content hidden flex-1 p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-5 rounded-xl shadow h-fit">
+                <h2 class="font-bold text-lg mb-3">Input Stok Masuk</h2>
+                <form onsubmit="addStokMasuk(event)" class="space-y-3">
+                    <div>
+                        <label class="text-xs text-slate-500">Pilih Produk</label>
+                        <select id="stok-produk" required class="w-full border rounded-lg p-2 text-sm"></select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-500">Jumlah Masuk</label>
+                        <input type="number" id="stok-jumlah" required min="1" class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-500">Keterangan</label>
+                        <input type="text" id="stok-ket" placeholder="Kulakan / Restock" class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <button class="w-full bg-amber-600 text-white py-2 rounded-lg text-sm font-medium">Tambah Stok</button>
+                </form>
+            </div>
+            <div class="md:col-span-2 bg-white p-5 rounded-xl shadow">
+                <h2 class="font-bold text-lg mb-3">Riwayat Stok Masuk</h2>
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-100">
+                        <tr>
+                            <th class="p-2">Tanggal</th>
+                            <th class="p-2">Produk</th>
+                            <th class="p-2">Jumlah</th>
+                            <th class="p-2">Keterangan</th>
+                            <th class="p-2">Oleh</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stok-table" class="divide-y"></tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- TAB 4: RIWAYAT TRANSAKSI -->
+        <main id="tab-riwayat" class="tab-content hidden flex-1 p-6">
+            <div class="bg-white p-5 rounded-xl shadow">
+                <h2 class="font-bold text-lg mb-4">Riwayat Transaksi Penjualan</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-100">
+                            <tr>
+                                <th class="p-2">ID</th>
+                                <th class="p-2">Tanggal</th>
+                                <th class="p-2">Kasir</th>
+                                <th class="p-2">Pelanggan</th>
+                                <th class="p-2">Metode</th>
+                                <th class="p-2">Total</th>
+                                <th class="p-2">Bayar</th>
+                                <th class="p-2">Kembalian</th>
+                            </tr>
+                        </thead>
+                        <tbody id="riwayat-table" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        let isRegisterMode = false;
+        let products = [];
+        let cart = [];
+
+        // Cek status login saat halaman dibuka
+        window.onload = () => {
+            const token = localStorage.getItem('token');
+            if (token) {
+                initApp();
+            }
+        };
+
+        function toggleAuthMode() {
+            isRegisterMode = !isRegisterMode;
+            document.getElementById('nama-group').classList.toggle('hidden', !isRegisterMode);
+            document.getElementById('role-group').classList.toggle('hidden', !isRegisterMode);
+            document.getElementById('auth-btn').innerText = isRegisterMode ? 'Daftar' : 'Login';
+            document.getElementById('auth-subtitle').innerText = isRegisterMode ? 'Buat akun baru' : 'Silakan login untuk melanjutkan';
+            document.getElementById('toggle-text').innerText = isRegisterMode ? 'Sudah punya akun?' : 'Belum punya akun?';
+            document.getElementById('toggle-btn').innerText = isRegisterMode ? 'Login di sini' : 'Daftar di sini';
+        }
+
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            if (isRegisterMode) {
+                const nama = document.getElementById('nama').value;
+                const role = document.getElementById('role').value;
+                const res = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nama, username, password, role })
+                });
+                const data = await res.json();
+                alert(data.message);
+                if (data.success) toggleAuthMode();
+            } else {
+                const res = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    initApp();
+                } else {
+                    alert(data.message);
+                }
+            }
+        });
+
+        function logout() {
+            localStorage.clear();
+            location.reload();
+        }
+
+        function getHeaders() {
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('token')}`
+            };
+        }
+
+        function initApp() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            document.getElementById('auth-page').classList.add('hidden');
+            document.getElementById('app-page').classList.remove('hidden');
+            document.getElementById('user-info').innerText = `${user.nama} (${user.role})`;
+            loadAllData();
+        }
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            loadAllData();
+        }
+
+        async function loadAllData() {
+            await loadCategories();
+            await loadProducts();
+            await loadCustomers();
+            await loadStockIn();
+            await loadTransactions();
+        }
+
+        async function loadCategories() {
+            const res = await fetch(`${API_URL}/categories`, { headers: getHeaders() });
+            if (res.status === 401 || res.status === 403) return logout();
+            const { data } = await res.json();
+
+            const list = document.getElementById('kategori-list');
+            const select = document.getElementById('prod-kategori');
+            list.innerHTML = '';
+            select.innerHTML = '<option value="">Pilih Kategori</option>';
+
+            data.forEach(k => {
+                list.innerHTML += `<li class="py-2 flex justify-between"><span>${k.nama_kategori}</span></li>`;
+                select.innerHTML += `<option value="${k.id_kategori}">${k.nama_kategori}</option>`;
+            });
+        }
+
+        async function addKategori(e) {
+            e.preventDefault();
+            const nama_kategori = document.getElementById('new-kategori').value;
+            const res = await fetch(`${API_URL}/categories`, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({ nama_kategori })
+            });
+            const data = await res.json();
+            alert(data.message);
+            document.getElementById('new-kategori').value = '';
+            loadCategories();
+        }
+
+        async function loadProducts() {
+            const res = await fetch(`${API_URL}/products`, { headers: getHeaders() });
+            const { data } = await res.json();
+            products = data;
+
+            const posList = document.getElementById('pos-product-list');
+            const adminTable = document.getElementById('admin-product-table');
+            const stokSelect = document.getElementById('stok-produk');
+
+            posList.innerHTML = '';
+            adminTable.innerHTML = '';
+            stokSelect.innerHTML = '';
+
+            data.forEach(p => {
+                posList.innerHTML += `
+                    <div onclick="addToCart(${p.id_produk})" class="border rounded-xl p-4 cursor-pointer hover:border-amber-600 hover:bg-amber-50 transition">
+                        <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded">${p.nama_kategori || '-'}</span>
+                        <h3 class="font-bold mt-2">${p.nama_produk}</h3>
+                        <p class="text-amber-700 font-semibold">Rp ${Number(p.harga).toLocaleString('id-ID')}</p>
+                        <p class="text-xs text-slate-500 mt-1">Stok: ${p.stok}</p>
+                    </div>
+                `;
+
+                adminTable.innerHTML += `
+                    <tr>
+                        <td class="p-2 font-medium">${p.nama_produk}</td>
+                        <td class="p-2">${p.nama_kategori || '-'}</td>
+                        <td class="p-2">Rp ${Number(p.harga).toLocaleString('id-ID')}</td>
+                        <td class="p-2">${p.stok}</td>
+                        <td class="p-2">
+                            <button onclick="deleteProduk(${p.id_produk})" class="text-red-600 hover:underline text-xs">Hapus</button>
+                        </td>
+                    </tr>
+                `;
+
+                stokSelect.innerHTML += `<option value="${p.id_produk}">${p.nama_produk} (Stok: ${p.stok})</option>`;
+            });
+        }
+
+        async function addProduk(e) {
+            e.preventDefault();
+            const payload = {
+                id_kategori: document.getElementById('prod-kategori').value,
+                nama_produk: document.getElementById('prod-nama').value,
+                harga: document.getElementById('prod-harga').value,
+                stok: document.getElementById('prod-stok').value
+            };
+            const res = await fetch(`${API_URL}/products`, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            alert(data.message);
+            e.target.reset();
+            loadProducts();
+        }
+
+        async function deleteProduk(id) {
+            if (!confirm('Hapus produk ini?')) return;
+            const res = await fetch(`${API_URL}/products/${id}`, { method: 'DELETE', headers: getHeaders() });
+            const data = await res.json();
+            alert(data.message);
+            loadProducts();
+        }
+
+        function addToCart(id_produk) {
+            const prod = products.find(p => p.id_produk === id_produk);
+            if (!prod || prod.stok <= 0) return alert('Stok produk habis!');
+
+            const existing = cart.find(c => c.id_produk === id_produk);
+            if (existing) {
+                if (existing.jumlah >= prod.stok) return alert('Melebihi stok tersedia!');
+                existing.jumlah++;
+            } else {
+                cart.push({ id_produk: prod.id_produk, nama_produk: prod.nama_produk, harga: Number(prod.harga), jumlah: 1 });
+            }
+            renderCart();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            if (cart.length === 0) {
+                container.innerHTML = '<p class="text-slate-400 text-center">Keranjang kosong</p>';
+                document.getElementById('cart-total').innerText = 'Rp 0';
+                return;
+            }
+
+            let total = 0;
+            container.innerHTML = '';
+            cart.forEach((item, idx) => {
+                total += item.harga * item.jumlah;
+                container.innerHTML += `
+                    <div class="flex justify-between items-center bg-slate-50 p-2 rounded">
+                        <div>
+                            <p class="font-medium">${item.nama_produk}</p>
+                            <p class="text-xs text-slate-500">Rp ${item.harga.toLocaleString('id-ID')} x ${item.jumlah}</p>
+                        </div>
+                        <button onclick="removeFromCart(${idx})" class="text-red-500 font-bold px-2">×</button>
+                    </div>
+                `;
+            });
+            document.getElementById('cart-total').innerText = `Rp ${total.toLocaleString('id-ID')}`;
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            renderCart();
+        }
+
+        async function checkout() {
+            if (cart.length === 0) return alert('Keranjang masih kosong!');
+            const jumlah_bayar = Number(document.getElementById('pos-bayar').value);
+            const metode_pembayaran = document.getElementById('pos-metode').value;
+            const id_pelanggan = document.getElementById('pos-pelanggan').value;
+
+            const res = await fetch(`${API_URL}/transactions`, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({ id_pelanggan, items: cart, metode_pembayaran, jumlah_bayar })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert(`Transaksi Berhasil!\nKembalian: Rp ${Number(data.data.kembalian).toLocaleString('id-ID')}`);
+                cart = [];
+                document.getElementById('pos-bayar').value = '';
+                renderCart();
+                loadProducts();
+            } else {
+                alert(data.message);
+            }
+        }
+
+        async function loadCustomers() {
+            const res = await fetch(`${API_URL}/customers`, { headers: getHeaders() });
+            const { data } = await res.json();
+            const select = document.getElementById('pos-pelanggan');
+            select.innerHTML = '<option value="">-- Pelanggan Umum --</option>';
+            data.forEach(c => {
+                select.innerHTML += `<option value="${c.id_pelanggan}">${c.nama_pelanggan}</option>`;
+            });
+        }
+
+        async function loadStockIn() {
+            const res = await fetch(`${API_URL}/stock-in`, { headers: getHeaders() });
+            const { data } = await res.json();
+            const tbody = document.getElementById('stok-table');
+            tbody.innerHTML = '';
+            data.forEach(s => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="p-2">${new Date(s.tanggal).toLocaleString('id-ID')}</td>
+                        <td class="p-2 font-medium">${s.nama_produk}</td>
+                        <td class="p-2 text-emerald-600 font-bold">+${s.jumlah}</td>
+                        <td class="p-2">${s.keterangan || '-'}</td>
+                        <td class="p-2">${s.nama_user || '-'}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function addStokMasuk(e) {
+            e.preventDefault();
+            const payload = {
+                id_produk: document.getElementById('stok-produk').value,
+                jumlah: document.getElementById('stok-jumlah').value,
+                keterangan: document.getElementById('stok-ket').value
+            };
+            const res = await fetch(`${API_URL}/stock-in`, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            alert(data.message);
+            e.target.reset();
+            loadAllData();
+        }
+
+        async function loadTransactions() {
+            const res = await fetch(`${API_URL}/transactions`, { headers: getHeaders() });
+            const { data } = await res.json();
+            const tbody = document.getElementById('riwayat-table');
+            tbody.innerHTML = '';
+            data.forEach(t => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="p-2">#${t.id_transaksi}</td>
+                        <td class="p-2">${new Date(t.tanggal).toLocaleString('id-ID')}</td>
+                        <td class="p-2">${t.nama_kasir || '-'}</td>
+                        <td class="p-2">${t.nama_pelanggan || 'Umum'}</td>
+                        <td class="p-2">${t.metode_pembayaran || '-'}</td>
+                        <td class="p-2 font-semibold">Rp ${Number(t.total_harga).toLocaleString('id-ID')}</td>
+                        <td class="p-2">Rp ${Number(t.jumlah_bayar || 0).toLocaleString('id-ID')}</td>
+                        <td class="p-2">Rp ${Number(t.kembalian || 0).toLocaleString('id-ID')}</td>
+                    </tr>
+                `;
+            });
+        }
+    </script>
+</body>
+</html>
